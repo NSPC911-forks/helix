@@ -1,3 +1,4 @@
+mod codegen;
 mod docgen;
 mod helpers;
 mod path;
@@ -7,6 +8,7 @@ use std::{env, error::Error};
 type DynError = Box<dyn Error>;
 
 pub mod tasks {
+    use crate::codegen::code_gen;
     use crate::DynError;
     use std::collections::HashSet;
 
@@ -45,54 +47,80 @@ pub mod tasks {
         Ok(())
     }
 
-    /// An expected indent in a corpus file, written like the assertions of the
-    /// highlight tests. Enter at the caret gives a line indented `indent`
-    /// columns, and a caret at or past the end of the line above stands for
-    /// Enter at its end. With `eof`, the file ends after the line above, as
-    /// when it's typed top to bottom without auto-pairs.
-    ///
-    /// ```yaml
-    /// foo: bar
-    /// #    ^ 2
-    /// ```
-    struct Caret {
-        /// The index of the line above, counting only lines that aren't carets.
-        line: usize,
-        col: usize,
-        indent: usize,
-        eof: bool,
-        /// The caret's own line in the file, for messages.
-        file_line: usize,
+    pub fn codegen() {
+        code_gen()
     }
 
-    /// Reads a caret line: a `^` with only a comment leader before it, then the
-    /// indent, an optional `eof` and the end of the comment. The column counts
-    /// tabs as 4 columns.
-    fn parse_caret(line: &str) -> Option<(usize, usize, bool)> {
-        let col = line.find('^')?;
-        if line[..col].bytes().any(|b| b.is_ascii_alphanumeric()) {
-            return None;
-        }
-        // Skip the end of the comment
-        let mut words = line[col + 1..]
-            .split_whitespace()
-            .filter(|word| word.bytes().any(|b| b.is_ascii_alphanumeric()));
-        let indent = words.next()?.parse().ok()?;
-        let eof = match words.next() {
-            None => false,
-            Some("eof") => true,
-            Some(_) => return None,
-        };
-        if words.next().is_some() {
-            return None;
-        }
-        Some((columns(&line[..col], 4), indent, eof))
-    }
+    pub fn install_steel() {
+        std::process::Command::new("cargo")
+            .args([
+                "install",
+                "--git",
+                "https://github.com/mattwparas/steel.git",
+                "steel-interpreter",
+                "steel-language-server",
+                "cargo-steel-lib",
+                "--locked",
+                "--force",
+            ])
+            .spawn()
+            .unwrap()
+            .wait()
+            .unwrap();
 
-    fn columns(text: &str, tab_width: usize) -> usize {
-        text.chars()
-            .map(|c| if c == '\t' { tab_width } else { 1 })
-            .sum()
+        std::process::Command::new("cargo")
+            .args([
+                "install",
+                "--git",
+                "https://github.com/mattwparas/steel.git",
+                "steel-forge",
+                "--locked",
+                "--force",
+            ])
+            .spawn()
+            .unwrap()
+            .wait()
+            .unwrap();
+
+        println!("----------------------------");
+        println!("=> Finished installing steel");
+        println!("----------------------------");
+        println!("Warming up `forge`...");
+
+        let forge = std::process::Command::new("forge")
+            .args(["pkg", "refresh"])
+            .spawn()
+            .unwrap()
+            .wait();
+
+        match forge {
+            Ok(_) => {
+                println!("Done.");
+                println!("----------------------------");
+            }
+            Err(e) => {
+                println!("Error calling forge !!! Make sure that ~/.cargo/bin or $CARGO_HOME/bin are loaded into the path.");
+                println!("----------------------------");
+                panic!("{:?}", e)
+            }
+        }
+
+        code_gen();
+
+        std::process::Command::new("cargo")
+            .args([
+                "install",
+                "--path",
+                "helix-term",
+                "--features",
+                "steel,git",
+                "--locked",
+                "--force",
+            ])
+            .spawn()
+            .unwrap()
+            .wait()
+            .unwrap();
     }
 
     pub fn indentcheck(languages: impl Iterator<Item = String>) -> Result<(), DynError> {
@@ -644,6 +672,8 @@ pub mod tasks {
 Usage: Run with `cargo xtask <task>`, eg. `cargo xtask docgen`.
 
     Tasks:
+        steel                      Install steel and helix with steel enabled
+        code-gen                   Generate any code used for steel
         docgen                     Generate files to be included in the mdbook output.
         query-check [languages]    Check that tree-sitter queries are valid for the given
                                    languages, or all languages if none are specified.
@@ -672,6 +702,8 @@ fn main() -> Result<(), DynError> {
         None => tasks::print_help(),
         Some(t) => match t.as_str() {
             "docgen" => tasks::docgen()?,
+            "code-gen" => tasks::codegen(),
+            "steel" => tasks::install_steel(),
             "query-check" => tasks::querycheck(args)?,
             "indent-check" => tasks::indentcheck(args)?,
             "highlight-check" => tasks::highlightcheck(args)?,
