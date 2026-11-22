@@ -154,16 +154,13 @@
 
 (command_invokation_operator) @operator
 
-(type_spec) @type
+(type_name) @type
 
 (variable) @variable
 
 (comment) @comment
 
 (array_expression) @punctuation.bracket
-
-(assignment_expression
-  value: (pipeline) @variable)
 
 (format_operator) @operator
 

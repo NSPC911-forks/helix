@@ -1,6 +1,5 @@
 [
   (argument_list)
-  (array_type_name)
   (attribute)
   (class_method_definition)
   (class_statement)
@@ -12,7 +11,6 @@
   (foreach_statement)
   (function_parameter_declaration)
   (function_statement)
-  (generic_type_name)
   (if_statement)
   (param_block)
   (parenthesized_expression)
@@ -23,6 +21,10 @@
   (type_literal)
   (while_statement)
 ] @rainbow.scope
+
+; The opening bracket belongs to the type-name node, but its closer belongs to type_spec.
+((type_spec [(array_type_name) (generic_type_name)]) @rainbow.scope
+  (#set! rainbow.include-children))
 
 [
   "(" ")"
