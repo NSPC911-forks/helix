@@ -2161,6 +2161,7 @@ dependencies = [
  "helix-tui",
  "helix-vcs",
  "kstring",
+ "indexmap",
  "libc",
  "log",
  "parking_lot",
