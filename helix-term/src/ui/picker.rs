@@ -1129,13 +1129,12 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
 impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Picker<I, D> {
     fn layout(&self, area: Rect) -> (Rect, Option<Rect>) {
         // +---------+ +---------+    +---------+
-        // |prompt   | |preview  |    |preview  |
-        // +---------+ |         |    |         |
-        // |picker   | |         |    |         |
+        // |prompt   | |preview  |    |prompt   |
+        // +---------+ |         |    +---------+
+        // |picker   | |         |    |picker   |
         // |         | |         |    +---------+
-        // +---------+ +---------+    |prompt   |
-        //                            +---------+
-        //                            |picker   |
+        // +---------+ +---------+    |preview  |
+        //                            |         |
         //                            +---------+
         if !self.show_preview || self.file_fn.is_none() {
             return (area, None);
@@ -1144,8 +1143,8 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Picker<I, D> {
         let fits_stacked = area.height >= MIN_AREA_HEIGHT_FOR_STACKED_PREVIEW;
         let portrait = area.width < CELL_ASPECT * area.height;
         if fits_stacked && (portrait || !fits_beside) {
-            let preview = area.with_height(area.height - area.height / 3);
-            (area.clip_top(preview.height), Some(preview))
+            let picker = area.with_height(area.height / 3);
+            (picker, Some(area.clip_top(picker.height)))
         } else if fits_beside {
             let picker = area.with_width(area.width / 2);
             (picker, Some(area.clip_left(picker.width)))
@@ -1203,10 +1202,10 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Component for Picker<I,
         };
 
         match key_event {
-            shift!(Tab) | key!(Up) | ctrl!('p') => {
+            shift!(Tab) | key!(Up) | ctrl!('k') => {
                 self.move_by(1, Direction::Backward);
             }
-            key!(Tab) | key!(Down) | ctrl!('n') => {
+            key!(Tab) | key!(Down) | ctrl!('j') => {
                 self.move_by(1, Direction::Forward);
             }
             key!(PageDown) | ctrl!('d') => {
