@@ -106,13 +106,13 @@ static EVENT_READER: OnceCell<EventReader> = OnceCell::new();
 static CTX: &str = "*helix.cx*";
 static CONFIG: &str = "*helix.config*";
 
-fn install_event_reader(event_reader: TerminalEventReaderHandle) {
+fn install_event_reader(_event_reader: TerminalEventReaderHandle) {
     #[cfg(feature = "integration")]
     {}
 
     #[cfg(all(not(windows), not(feature = "integration")))]
     {
-        EVENT_READER.set(event_reader.reader).ok();
+        EVENT_READER.set(_event_reader.reader).ok();
     }
 }
 
