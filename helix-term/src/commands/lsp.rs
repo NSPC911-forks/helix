@@ -38,7 +38,7 @@ use crate::{
 };
 
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{BTreeSet, HashMap, HashSet, VecDeque},
     fmt::Display,
     future::Future,
     path::Path,
@@ -940,8 +940,15 @@ impl Display for ApplyEditErrorKind {
     }
 }
 
+fn dedup_goto_locations(locations: &mut Vec<Location>) {
+    // Servers can disagree on the end of the selection but jump to the same position.
+    let mut seen = BTreeSet::new();
+    locations.retain(|location| seen.insert((location.uri.clone(), location.range.start)));
+}
+
 /// Precondition: `locations` should be non-empty.
-fn goto_impl(editor: &mut Editor, compositor: &mut Compositor, locations: Vec<Location>) {
+fn goto_impl(editor: &mut Editor, compositor: &mut Compositor, mut locations: Vec<Location>) {
+    dedup_goto_locations(&mut locations);
     let cwdir = helix_stdx::env::current_working_dir();
 
     match locations.as_slice() {
